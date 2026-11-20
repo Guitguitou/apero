@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Est-ce que c’est bientôt l’apéro ?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --moutarde:#FFC72C; --ketchup:#D62718; --cornichon:#4F7A28; --brioche:#FFF3D6; --sauce:#2A1608;
+  --bg:var(--brioche); --fg:var(--sauce); --muted:#6b4a2c; --frame:var(--sauce);
+  color-scheme:light; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){ --bg:#1f1007; --fg:#FFF3D6; --muted:#d9b98f; --frame:#000; color-scheme:dark; }
+}
+:root[data-theme="dark"]{ --bg:#1f1007; --fg:#FFF3D6; --muted:#d9b98f; --frame:#000; color-scheme:dark; }
+*,*::before,*::after{box-sizing:inherit}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--fg);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;align-items:center;overflow-x:hidden}
+main{width:100%;max-width:46rem;padding:2rem 1.25rem 1.5rem;display:flex;flex-direction:column;align-items:center;text-align:center;gap:1.25rem;flex:1}
+h1{font-weight:600;font-size:clamp(1.05rem,2.6vw,1.35rem);margin:0;color:var(--muted)}
+.reponse{font-family:"Bowlby One","Arial Black",Impact,sans-serif;font-size:clamp(4rem,18vw,9.5rem);line-height:.9;margin:.1rem 0 0;color:var(--moutarde);-webkit-text-stroke:.06em var(--ketchup);paint-order:stroke fill;text-shadow:.06em .07em 0 var(--ketchup);transform:rotate(-4deg)}
+.reponse.non{color:var(--brioche);-webkit-text-stroke-color:var(--sauce);text-shadow:.06em .07em 0 var(--sauce)}
+.reponse.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:rotate(-4deg) scale(.6)}100%{transform:rotate(-4deg) scale(1)}}
+.blague{font-size:clamp(1.25rem,3.6vw,1.7rem);font-weight:800;line-height:1.3;max-width:28ch;margin:0;min-height:2.6em;display:flex;align-items:center;justify-content:center}
+.ecran{margin:0;background:var(--frame);border-radius:1.6rem;padding:.55rem;box-shadow:.5rem .5rem 0 var(--ketchup);width:min(100%,34rem)}
+.ecran canvas{display:block;width:100%;height:auto;aspect-ratio:5/3;image-rendering:pixelated;border-radius:1.1rem;cursor:pointer}
+.ecran figcaption{background:var(--brioche);color:var(--sauce);border-radius:.9rem;margin-top:.55rem;padding:.75rem 1rem .85rem;display:flex;align-items:baseline;gap:.75rem;text-align:left}
+.horloge{font-family:"Bowlby One","Arial Black",sans-serif;font-size:1.35rem;color:var(--ketchup);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rime{font-weight:600;font-size:1.05rem;line-height:1.35}
+.compte{font-size:1.05rem;color:var(--muted);margin:0;font-variant-numeric:tabular-nums}
+.compte strong{color:var(--fg);font-weight:800}
+.buzzer{font:inherit;font-weight:800;font-size:1.15rem;cursor:pointer;background:var(--ketchup);color:var(--brioche);border:none;border-radius:999px;padding:1rem 2rem;box-shadow:0 .4rem 0 #8e160b;transition:transform .08s,box-shadow .08s}
+.buzzer:active{transform:translateY(.3rem);box-shadow:0 .1rem 0 #8e160b}
+.buzzer:focus-visible{outline:3px solid var(--cornichon);outline-offset:4px}
+footer{font-size:.85rem;color:var(--muted);padding:.5rem 1.25rem 1.5rem;text-align:center;max-width:40rem}
+@media (prefers-reduced-motion:reduce){.reponse.pop{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Est-ce que c’est bientôt l’apéro ?</h1>
+  <p class="reponse" id="reponse" aria-live="polite">…</p>
+  <p class="blague" id="blague"></p>
+  <figure class="ecran">
+    <canvas id="scene" width="160" height="96" role="img" aria-label="Tonton en pixel-art, en pleine attente de l’apéro"></canvas>
+    <figcaption><span class="horloge" id="horloge"></span><span class="rime" id="rime"></span></figcaption>
+  </figure>
+  <p class="compte" id="compte"></p>
+  <button class="buzzer" id="buzz" type="button">Une autre !</button>
+</main>
+<footer>Hommage au légendaire estcequecestbientotlapero.fr. L’abus d’alcool est dangereux pour la santé, l’abus de Tonton aussi.</footer>
+<script>
+/* ---------- Textes ---------- */
+const BLAGUES = {
+  non: [
+    "Non. Retourne bosser, le saucisson te surveille.",
+    "Non. Et rafraîchir la page, ça va pas plus vite.",
+    "Toujours pas. Le pastis est en réunion.",
+    "Non. Repose ce verre, c’est un mug.",
+    "Pas encore. Les glaçons sont encore au congélo.",
+    "Non. Mais t’as le droit de regarder les olives.",
+    "Négatif. Les chips dorment encore.",
+    "Non. Et ton chef lit par-dessus ton épaule."
+  ],
+  presque: [
+    "Presque. Range ton bureau, l’air de rien.",
+    "Ça sent la tapenade. Tiens bon.",
+    "Presque. Les glaçons s’échauffent.",
+    "Bientôt. Prépare ton excuse pour partir plus tôt.",
+    "Presque. Tu peux poser la main sur la poignée."
+  ],
+  oui: [
+    "OUI. Ferme cet ordi. Tout de suite.",
+    "C’est l’heure. Ceci n’est pas un exercice.",
+    "Oui ! Le saucisson a pointé, pointe aussi.",
+    "Oui. Ce mail peut attendre demain. Ou jamais.",
+    "Oui. Va chercher les glaçons, on gère le reste."
+  ],
+  weekend: [
+    "C’est le week-end. L’apéro, c’est quand tu veux.",
+    "Samedi, dimanche : la montre est décorative.",
+    "Oui. Le week-end, on demande pas, on sert."
+  ],
+  brunch: [
+    "Pas encore. Même Tonton prend un café d’abord.",
+    "Bientôt. Le week-end, l’apéro c’est 11 h. On a des principes.",
+    "Croissant d’abord. Pastis ensuite. Dans cet ordre."
+  ],
+  nuit: [
+    "Trop tard. Là, c’est plus l’apéro, c’est l’after.",
+    "Va dormir. Les cacahuètes sont couchées.",
+    "Un grand verre d’eau, et au lit."
+  ]
+};
+const MOT = {non:"NON",presque:"PRESQUE",oui:"OUI",weekend:"OUI",brunch:"BIENTÔT",nuit:"TROP TARD"};
+const SCENE_LABEL = {
+  non:"Tonton fixe l’horloge, tente d’approcher du frigo cadenassé, et l’alarme le renvoie à sa place",
+  presque:"Tonton s’échauffe en faisant des squats pendant que des glaçons font des jumping jacks",
+  oui:"Tonton et Jean-Mi trinquent puis dansent sous les guirlandes",
+  weekend:"Tonton au barbecue : une merguez lui atterrit sur le bob et les flammes lui grillent la moustache",
+  brunch:"Tonton en peignoir avec son café, qui lorgne la bouteille de pastis et se raisonne",
+  nuit:"Tonton ronfle dans son fauteuil pendant qu’un chat lui vole le saucisson"
+};
+const RIMES = {
+  pile:["Heure pile. Le saucisson, lui, est face.","Pile à l’heure. Glaçons, verre, pastis : facile."],
+  une:["Pas une thune, mais une soif de chameau sur une dune.","Une petite prune ? Une seule. Enfin, chacune."],
+  deux:["Un pastis, c’est bien. Deux, c’est mieux.","Un glaçon tout seul s’ennuie. Mets-en deux."],
+  trois:["Jamais deux sans trois. Jamais trois sans toi.","Un pour moi, un pour toi, et la route à pied, crois-moi."],
+  quatre:["Tonton a ouvert la bière au genou. Genou dans le plâtre.","Une olive, ça va. Quatre olives, c’est du théâtre."],
+  cinq:["Un volume de jaune, cinq volumes d’eau. On trinque.","Ça sent le zinc. Prépare le coude, on trinque."],
+  six:["Un jaune, des glaçons. Le reste, c’est du vice.","Trouble comme un pastis, sec comme une saucisse."],
+  sept:["Ça sent la cacahuète. Et la fête.","Tonton met sa chemise à fleurs. Baissez la tête."],
+  huit:["Les merguez sont cramées. Tonton dit que c’est cuit.","Les chips sont ouvertes. Plus personne ne s’ennuie."],
+  neuf:["Un bœuf qui boit : un bœuf bourré-guignon. Rien de neuf.","Tonton a mis sa chemise neuve. Elle date de 2009."],
+  dix:["Saucisson sec, saucisson mouillé : même famille, même vice.","Le pastis, c’est de l’anis. Le reste, c’est de la malice."],
+  onze:["Tonton vise le doré. Il finira en bronze.","Crème solaire et pastis : Tonton bronze."],
+  douze:["Barbecue sur la pelouse. La voisine est jalouse.","La sauce andalouse, c’est la mayo en vacances à Toulouse."],
+  treize:["Tonton se met à l’aise. Il monte sur sa chaise.","Chips dans la mayonnaise. À l’aise, Blaise."],
+  quatorze:["Un pastis en Corse, ça se boit torse…","Tonton danse le rock sur la table. Prévoir l’entorse."],
+  quinze:["Je suis pas un prince. Mais je me rince.","Ton saucisson est le meilleur ? Ah, la province."],
+  seize:["Tonton souffle sur la braise. Il est rouge comme une fraise.","Tonton monte sur une chaise. Il chante la Marseillaise."],
+  vingt:["Le rosé, c’est bon pour rien. Mais il est bien.","Le vin, c’est du raisin. Donc un fruit. Donc c’est sain."],
+  trente:["Ma tante boit de la menthe à l’eau. Dans son pastis, ma tante.","« Les lacs du Connemara ». Ambiance démente."],
+  quarante:["Ketchup ou harissa ? Tonton a choisi. Soirée piquante.","Horoscope : l’apéro est favorable. Jupiter en détente."],
+  cinquante:["Blague de Tonton. Silence. Ambiance gênante.","Chips disparues, doigts gras partout. Enquête passionnante."]
+};
+const UNITES=["","une","deux","trois","quatre","cinq","six","sept","huit","neuf","dix","onze","douze","treize","quatorze","quinze","seize"];
+const DIZAINES={2:"vingt",3:"trente",4:"quarante",5:"cinquante"};
+function cleRime(m){
+  if(m===0) return "pile";
+  if(m<17) return UNITES[m];
+  if(m<20) return UNITES[m-10];
+  return m%10===0 ? DIZAINES[Math.floor(m/10)] : UNITES[m%10];
+}
+
+/* ---------- Logique horaire ---------- */
+const ETATS=Object.keys(MOT);
+function etatForce(){ const h=location.hash.slice(1); return ETATS.includes(h)?h:null; }
+function etat(d){
+  const f=etatForce(); if(f) return f;
+  const j=d.getDay(), h=d.getHours()+d.getMinutes()/60;
+  if(h<5) return "nuit";
+  if(j===0||j===6) return h<11?"brunch":"weekend";
+  const debut=j===5?17:18;
+  if(h>=debut) return "oui";
+  if(h>=debut-1) return "presque";
+  return "non";
+}
+function prochainApero(d){
+  const n=new Date(d);
+  for(let i=0;i<8;i++){
+    const j=n.getDay(), c=new Date(n); c.setSeconds(0,0);
+    if(j===0||j===6) c.setHours(11,0); else c.setHours(j===5?17:18,0);
+    if(c>d) return c;
+    n.setDate(n.getDate()+1); n.setHours(0,0,0,0);
+  }
+}
+let courant=null, derniere=-1;
+function piocher(e){
+  const l=BLAGUES[e]; let i;
+  do{ i=Math.floor(Math.random()*l.length) }while(l.length>1&&i===derniere);
+  derniere=i; return l[i];
+}
+const $=id=>document.getElementById(id);
+let minuteAffichee=-1;
+function maj(force){
+  const d=new Date(), e=etat(d), h=d.getHours(), m=d.getMinutes();
+  if(e!==courant||force){
+    courant=e;
+    $("reponse").textContent=MOT[e];
+    $("reponse").className="reponse"+(e==="non"||e==="nuit"?" non":"");
+    void $("reponse").offsetWidth; $("reponse").classList.add("pop");
+    $("blague").textContent=piocher(e);
+    $("scene").setAttribute("aria-label",SCENE_LABEL[e]);
+  }
+  $("horloge").textContent=h+" h "+String(m).padStart(2,"0");
+  if(h*60+m!==minuteAffichee){ minuteAffichee=h*60+m; $("rime").textContent=RIMES[cleRime(m)][h%2]; }
+  if(e==="oui"||e==="weekend"){ $("compte").innerHTML="Statut : <strong>trinquage autorisé</strong>"; return; }
+  const t=Math.ceil((prochainApero(d)-d)/60000);
+  $("compte").innerHTML="Apéro dans <strong>"+(Math.floor(t/60)?Math.floor(t/60)+" h ":"")+(t%60)+" min</strong>";
+}
+
+/* ---------- Pixel-art ---------- */
+const cv=$("scene"), X=cv.getContext("2d"), W=160, H=96;
+const K={dark:"#2a1608",skin:"#f2b48a",nose:"#d6453a",must:"#5a3418",white:"#fff8ec",blue:"#2f5fb3",yellow:"#ffd23f",red:"#d62718",
+  pastis:"#f6e7a1",beer:"#f0a020",glass:"#e9f4ff",grass:"#6fae3e",floor:"#c98d4b"};
+const HEAD={x:80,y:40};
+let gagStart=-10, T=0;
+function R(x,y,w,h,c){X.fillStyle=c;X.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
+function px(pts,ox,oy,c){pts.forEach(([a,b])=>R(ox+a,oy+b,1,1,c));}
+function item(k,x,y){
+  if(k==="pastis"){R(x-1,y-1,7,9,K.dark);R(x,y,5,7,K.glass);R(x,y+2,5,5,K.pastis);R(x+1,y+3,1,2,"#fff");}
+  else if(k==="biere"){R(x-1,y-2,7,10,K.dark);R(x,y,5,7,K.beer);R(x,y-1,5,2,"#fff");R(x+6,y+1,2,4,K.dark);R(x+1,y+2,1,3,"#ffd06a");}
+  else if(k==="spatule"){R(x+2,y-5,1,9,"#777");R(x,y-9,5,4,"#bbb");}
+  else if(k==="cafe"){R(x-1,y+1,7,7,K.dark);R(x,y+2,5,5,"#fff");R(x,y+2,5,1,"#6b3a1c");R(x+6,y+3,2,3,K.dark);}
+}
+function perso(x,y,o={}){
+  const sk=o.skin||K.skin, sq=o.squash||0, lh=6-sq, lL=o.legL||0, lR=o.legR||0;
+  R(x+7,y-lh-lL,3,lh,sk); R(x+14,y-lh-lR,3,lh,sk);
+  R(x+6,y-1-lL,5,1,K.dark); R(x+13,y-1-lR,5,1,K.dark);
+  const top=y-lh, bt=top-17, shirt=o.shirt||K.white;
+  R(x+5,top-5,15,5,o.shorts||K.blue);
+  if(o.armL==="up") R(x+1,bt-8,3,11,sk); else R(x+1,bt+2,3,9,sk);
+  if(o.slim){ R(x+6,bt,13,13,shirt); if(o.stripes) for(let i=1;i<13;i+=3) R(x+6,bt+i,13,1,o.stripes); }
+  else { R(x+5,bt,15,4,sk); R(x+4,bt+3,17,10,shirt); R(x+3,bt+6+(o.breath||0),19,6,shirt); R(x+7,bt,3,3,shirt); R(x+15,bt,3,3,shirt); }
+  const a=o.arm||"down";
+  if(a==="down"){ R(x+21,bt+2,3,9,sk); if(o.item) item(o.item,x+20,bt+10); }
+  else if(a==="hold"){ R(x+20,bt+4,7,3,sk); if(o.item) item(o.item,x+25,bt-3); }
+  else if(a==="up"){ R(x+21,bt-8,3,11,sk); if(o.item) item(o.item,x+20,bt-15); }
+  const hy=bt-11;
+  R(x+6,hy,13,11,o.face||sk);
+  if(o.blush){ R(x+7,hy+6,2,1,"#f08a7a"); R(x+16,hy+6,2,1,"#f08a7a"); }
+  let e=o.eyes||"open";
+  if(o.main && T-gagStart<1.4 && T-gagStart>0.55) e="x";
+  const ex=e==="left"?-1:e==="right"?1:0;
+  if(e==="closed"){ R(x+9,hy+4,3,1,K.dark); R(x+14,hy+4,3,1,K.dark); }
+  else if(e==="x"){ const xx=[[0,0],[2,0],[1,1],[0,2],[2,2]]; px(xx,x+9,hy+2,K.dark); px(xx,x+14,hy+2,K.dark); }
+  else if(e==="big"){ R(x+8,hy+2,4,4,"#fff"); R(x+14,hy+2,4,4,"#fff"); R(x+9,hy+3,2,2,K.dark); R(x+15,hy+3,2,2,K.dark); }
+  else if(e==="heart"){ const hh=[[0,0],[2,0],[0,1],[1,1],[2,1],[1,2]]; px(hh,x+9,hy+2,K.red); px(hh,x+14,hy+2,K.red); }
+  else { R(x+10+ex,hy+3,1,2,K.dark); R(x+15+ex,hy+3,1,2,K.dark); }
+  R(x+12,hy+5,2,2,K.nose);
+  if(o.must!==false) R(x+9,hy+7,8,2,o.must==="burnt"?"#3a3a3a":K.must);
+  const m=o.mouth||"smile";
+  R(x+7,hy+10,11,1,o.face||sk);
+  if(m==="smile") R(x+11,hy+9,4,1,K.dark);
+  else if(m==="o") R(x+12,hy+9,2,2,K.dark);
+  else if(m==="grin"){ R(x+10,hy+9,6,2,K.dark); R(x+11,hy+9,4,1,"#fff"); }
+  else if(m==="flat") R(x+11,hy+9,4,1,"#8a4a2a");
+  const hd=o.hatDy||0;
+  if(o.hair) R(x+8,hy-1,9,1,K.must);
+  if(o.band){ R(x+6,hy+1,13,2,o.hat); }
+  else if(o.cap){ R(x+6,hy-3+hd,13,4,o.hat); R(x+17,hy+hd,6,1,o.hat); }
+  else if(o.hat!==false){ R(x+6,hy-3+hd,13,3,o.hat||K.yellow); R(x+4,hy+hd,17,1,o.hat||K.yellow); }
+  if(o.main){ HEAD.x=x+12; HEAD.y=hy+4; }
+  return hy;
+}
+function flip(cx,fn){ X.save(); X.translate(cx*2,0); X.scale(-1,1); fn(); X.restore(); }
+function hand(cx,cy,frac,len,c){ const a=frac*2*Math.PI-Math.PI/2; for(let k=0;k<=len;k++) R(cx+Math.cos(a)*k,cy+Math.sin(a)*k,1,1,c); }
+function Z(x,y,s,c){ R(x,y,s,1,c); for(let i=0;i<s;i++) R(x+s-1-i,y+i,1,1,c); R(x,y+s-1,s,1,c); }
+function disc(cx,cy,r,c){ for(let y=-r;y<=r;y++) for(let x=-r;x<=r;x++) if(x*x+y*y<=r*r+r*.6) R(cx+x,cy+y,1,1,c); }
+function sol(c){ R(0,80,W,16,c||K.floor); R(0,80,W,1,K.dark); }
+
+/* Scène : NON — l’horloge, le frigo et l’alarme */
+function sceneNon(t){
+  R(0,0,W,H,"#f6e3b4"); for(let x=0;x<W;x+=16) R(x,0,8,80,"#f2d9a2"); sol();
+  R(10,6,24,24,K.dark); R(12,8,20,20,"#fff");
+  const d=new Date(); [[22,9],[22,26],[13,17],[30,17]].forEach(([a,b])=>R(a,b,1,1,"#999"));
+  hand(22,18,(d.getHours()%12+d.getMinutes()/60)/12,5,K.dark);
+  hand(22,18,(d.getMinutes()+d.getSeconds()/60)/60,8,K.dark);
+  hand(22,18,d.getSeconds()/60,8,K.red);
+  R(124,34,28,46,K.dark); R(126,36,24,42,"#eef3f7"); R(126,50,24,1,K.dark); R(146,40,2,6,K.dark); R(146,54,2,10,K.dark);
+  for(let i=0;i<24;i++){ R(126+i,36+i*1.75,1,1,"#888"); R(149-i,36+i*1.75,1,1,"#888"); }
+  const p=t%6, alarm=p>=4.5&&p<5, sh=alarm?(Math.floor(t*30)%2?1:-1):0;
+  R(134+sh,55,8,7,K.yellow); R(135+sh,51,6,4,K.dark); R(136+sh,52,4,3,"#eef3f7"); R(137+sh,57,2,2,K.dark);
+  R(132,30,12,4,K.dark); R(133,26,10,4,alarm&&Math.floor(t*12)%2?K.red:"#7a2a20");
+  let x=60,y=80,o={main:true,eyes:"left",mouth:"flat"};
+  if(p<3){ o.legR=Math.floor(t*6)%2?2:0; }
+  else if(p<4.5){ const k=(p-3)/1.5; x=60+k*36; o.legL=Math.floor(t*8)%2?2:0; o.legR=o.legL?0:2; o.eyes="right"; o.mouth="grin"; y=79; }
+  else if(p<5){ x=96; y=75; o.eyes="big"; o.mouth="o"; o.arm="up"; o.armL="up"; o.hatDy=-3; }
+  else { x=96-(p-5)*36; o.eyes="closed"; o.arm="up"; o.armL="up"; }
+  const hy=perso(x,y,o);
+  if(p<3){
+    R(x+23,hy-1,2,2,"#fff"); R(x+26,hy-6,3,3,"#fff");
+    R(x+30,hy-22,18,14,"#fff"); R(x+31,hy-23,16,16,"#fff"); item("pastis",x+34,hy-19);
+    if(Math.floor(t*2)%2) R(x+42,hy-18,2,2,K.yellow);
+    const s=(t*1.3)%1; R(x+5,hy+2+s*9,1,2,"#5cb6ff");
+  }
+  if(alarm){ X.fillStyle="rgba(214,39,24,.28)"; X.fillRect(0,0,W,H); }
+}
+/* Scène : PRESQUE — l’échauffement */
+function scenePresque(t){
+  R(0,0,W,30,"#ffd27a"); R(0,30,W,25,"#ffb85c"); R(0,55,W,25,"#ff9d4a"); sol();
+  R(6,68,14,2,K.dark); R(12,70,2,10,K.dark); item("pastis",10,60);
+  if(Math.floor(t*3)%2){ R(8,56,1,1,"#fff"); R(18,58,1,1,"#fff"); R(13,54,1,1,"#fff"); }
+  const s=(1-Math.cos(t*Math.PI*2))/2, sq=Math.round(s*4);
+  const up=s>.5;
+  const hy=perso(36,80,{main:true,squash:sq,arm:up?"up":"hold",armL:up?"up":"down",band:true,hat:K.red,eyes:up?"closed":"open",mouth:up?"o":"grin",blush:true});
+  R(40,hy+3+((t*2)%1)*8,1,2,"#5cb6ff");
+  for(let i=0;i<3;i++){
+    const j=Math.abs(Math.sin(t*Math.PI*2+i*.9)), bx=86+i*22, by=69-j*9;
+    R(bx,by,11,11,K.dark); R(bx+1,by+1,9,9,"#cfe9ff"); R(bx+1,by+1,9,2,"#fff");
+    R(bx+3,by+4,1,2,K.dark); R(bx+7,by+4,1,2,K.dark); R(bx+4,by+8,3,1,K.dark);
+    if(j>.5){ R(bx-2,by-3,1,4,K.dark); R(bx+12,by-3,1,4,K.dark); R(bx+2,by+11,1,3,K.dark); R(bx+8,by+11,1,3,K.dark); }
+    else { R(bx-3,by+5,3,1,K.dark); R(bx+11,by+5,3,1,K.dark); R(bx+4,by+11,1,3,K.dark); R(bx+6,by+11,1,3,K.dark); }
+  }
+}
+/* Scène : OUI — Tonton et Jean-Mi trinquent */
+let parts=[], dernierClink=-1;
+function confettis(x,y,n){ for(let i=0;i<n;i++) parts.push({x,y,vx:(Math.random()-.5)*2.4,vy:-Math.random()*2.6-.4,c:[K.red,K.yellow,"#fff","#5cb6ff","#7ed957"][i%5]}); }
+function sceneOui(t){
+  R(0,0,W,H,"#2c2a6b"); R(0,50,W,30,"#3b3683"); sol();
+  for(let i=0;i<17;i++){ const lx=i*10+3, ly=8+Math.round(Math.sin(i/16*Math.PI)*6); R(lx,ly-1,1,1,"#555"); R(lx,ly,2,2,[K.red,K.yellow,"#7ed957","#5cb6ff"][(i+Math.floor(t*4))%4]); }
+  const p=t%5, boucle=Math.floor(t/5);
+  let xa=46, xb=81, ya=80, yb=80, A={main:true,arm:"hold",item:"biere",mouth:"grin",blush:true}, B={slim:true,stripes:K.blue,cap:true,hat:K.red,must:false,shorts:"#333",arm:"hold",item:"biere",mouth:"grin",skin:"#e8a77c"};
+  if(p<1){ xa=30+p*16; xb=97-p*16; }
+  else if(p<1.5){ if(dernierClink!==boucle){ dernierClink=boucle; confettis(80,50,40); } A.eyes="closed"; B.eyes="closed"; }
+  else { const b=Math.abs(Math.sin(t*Math.PI*3))*3, b2=Math.abs(Math.cos(t*Math.PI*3))*3;
+    ya=80-b; yb=80-b2; A.arm=b>1.5?"up":"hold"; A.armL=b>1.5?"up":"down"; A.hatDy=-Math.round(b*2); B.arm=b2>1.5?"up":"hold"; B.armL=b2>1.5?"up":"down"; }
+  perso(xa,ya,A);
+  flip(xb+12.5,()=>perso(xb,yb,B));
+  if(p>=1&&p<1.5){ const k=(p-1)/.5; for(let i=0;i<8;i++){ const a=i/8*Math.PI*2; R(78+Math.cos(a)*(4+k*8),55+Math.sin(a)*(4+k*6),2,2,i%2?"#fff":K.yellow); } }
+}
+/* Scène : WEEK-END — le barbecue */
+function sceneWeekend(t){
+  R(0,0,W,H,"#9ad4ff"); disc(135,13,8,K.yellow);
+  R(20+(t*3)%180-20,10,22,5,"#fff"); R(24+(t*3)%180-20,7,12,4,"#fff");
+  sol(K.grass); R(0,80,W,1,"#4e8a2a");
+  const p=t%6;
+  R(86,66,2,14,K.dark); R(110,66,2,14,K.dark); R(82,58,34,8,K.dark); R(84,60,30,4,"#555"); R(81,57,36,1,"#aaa");
+  const fl=Math.floor(t*10)%2;
+  for(let i=0;i<6;i++) R(85+i*5,55-((i+fl)%2),2,2,i%2?"#ff7a1a":K.yellow);
+  R(86,53,9,3,"#a0302a"); R(98,53,9,3,"#a0302a");
+  if(p<2) R(106,53,9,3,"#a0302a");
+  for(let i=0;i<4;i++){ const sy=(t*12+i*11)%40; R(94+i*5+Math.sin(t*3+i)*2,48-sy,3,3,"rgba(255,255,255,.75)"); }
+  let o={main:true,arm:Math.floor(t*2)%2?"up":"hold",item:"spatule",mouth:"smile",eyes:"right"};
+  const sx0=106, sy0=53;
+  if(p>=2){ o.arm="up"; o.eyes="big"; o.mouth="o"; }
+  if(p>=3) o.must="burnt";
+  if(p>=4.2){ o.eyes="closed"; o.mouth="grin"; o.face=undefined; }
+  const hy=perso(50,80,o);
+  if(p>=2&&p<3){ const k=p-2; const sx=sx0+(56-sx0)*k, sy=sy0+(hy-6-sy0)*k-30*Math.sin(Math.PI*k); R(sx,sy,9,3,"#a0302a"); }
+  if(p>=3) R(57,hy-6,9,3,"#a0302a");
+  if(p>=3&&p<4.2){
+    for(let i=0;i<14;i++){ const fx=82+Math.random()*34, fh=8+Math.random()*16; R(fx,57-fh,3,fh,Math.random()>.5?"#ff7a1a":K.yellow); }
+    R(58,hy+5,8,3,"rgba(60,60,60,.6)");
+  }
+  if(p>=4.2){ const s=(t*1.5)%1; R(60+s*3,hy+5-s*10,2,2,"rgba(90,90,90,.6)"); }
+}
+/* Scène : BRUNCH — café ou pastis ? */
+function sceneBrunch(t){
+  R(0,0,W,H,"#fde7d6"); for(let x=0;x<W;x+=10) R(x,0,1,72,"#f3cfb4"); for(let y=0;y<72;y+=10) R(0,y,W,1,"#f3cfb4");
+  R(0,72,W,8,"#b07a4a"); sol("#8c5a32");
+  R(108,32,44,2,K.dark); R(124,14,9,18,"#f6c12d"); R(126,9,5,5,K.dark); R(125,20,7,5,"#fff");
+  const p=t%5, sp=Math.floor(t*4)%2;
+  if(p>=2&&p<3.5&&sp){ R(120,12,1,1,"#fff"); R(136,16,1,1,"#fff"); R(128,6,1,1,"#fff"); }
+  let x=60, o={main:true,hat:false,hair:true,shirt:"#f7a8c4",shorts:"#f7a8c4",arm:"hold",item:"cafe",eyes:"closed",mouth:"smile"};
+  if(p>=.5&&p<1.6) o.mouth="o";
+  if(p>=2&&p<3.5){ o.eyes="heart"; o.mouth="grin"; o.blush=true; }
+  if(p>=3.5){ x=60+(Math.floor(t*12)%2?1:-1); o.eyes="closed"; o.mouth="flat"; }
+  const hy=perso(x,80,o);
+  for(let i=0;i<3;i++){ const s=(t+i/3)%1; R(87+i*2+Math.sin(t*4+i),hy+6-s*10,1,2,"#fff"); }
+  if(p>=3.5){ R(x+2,hy+2,2,1,K.dark); R(x+22,hy+2,2,1,K.dark); }
+  if(p>=.5&&p<1.6) Z(x+20,hy-6-(p-.5)*6,4,"#a07050");
+}
+/* Scène : NUIT — le chat et le saucisson */
+function sceneNuit(t){
+  R(0,0,W,H,"#1d1640");
+  [[8,8],[40,4],[70,12],[100,6],[150,14],[120,22],[60,26]].forEach(([a,b],i)=>{ if((Math.floor(t*2)+i)%3) R(a,b,1,1,"#fff"); });
+  disc(22,14,7,"#ffe68a"); disc(26,11,6,"#1d1640");
+  sol("#3a2a5a");
+  R(40,46,34,16,"#8c4a35"); R(40,62,34,18,"#7a3b2a");
+  const br=Math.round((1+Math.sin(t*2))/2);
+  const hy=perso(45,76,{main:true,squash:4,eyes:"closed",mouth:br?"o":"flat",breath:br,item:null});
+  R(34,60,8,20,"#6a2f20"); R(72,60,8,20,"#6a2f20");
+  for(let i=0;i<3;i++){ const s=(t*.6+i/3)%1; Z(64+s*14,hy-4-s*22,3+i,"rgba(255,255,255,"+(1-s)+")"); }
+  R(96,66,24,2,K.dark); R(107,68,2,12,K.dark);
+  const p=t%8; let cx=172, cy=75, porte=false;
+  if(p<6.2&&p>=4) porte=true;
+  if(p<4) R(101,62,11,4,"#9a2f38"), R(103,63,1,1,"#f6d8c8"), R(108,64,1,1,"#f6d8c8");
+  if(p>=1.5&&p<3.2){ cx=172-(p-1.5)/1.7*54; }
+  else if(p>=3.2&&p<3.6){ cx=118-(p-3.2)/.4*6; cy=75-(p-3.2)/.4*13; }
+  else if(p>=3.6&&p<4.4){ cx=112; cy=62; }
+  else if(p>=4.4&&p<4.8){ cx=112+(p-4.4)/.4*10; cy=62+(p-4.4)/.4*13; }
+  else if(p>=4.8&&p<6.2){ cx=122+(p-4.8)/1.4*60; }
+  if(cx<170){
+    const w=Math.floor(t*10)%2;
+    R(cx,cy-5,11,5,"#111"); R(cx-4,cy-8,6,6,"#111"); R(cx-4,cy-10,1,2,"#111"); R(cx,cy-10,1,2,"#111");
+    R(cx-3,cy-6,1,1,K.yellow); R(cx-1,cy-6,1,1,K.yellow); R(cx+11,cy-9+w,1,5,"#111");
+    R(cx+1,cy,1,2+w,"#111"); R(cx+8,cy,1,3-w,"#111");
+    if(porte) R(cx-9,cy-4,8,3,"#9a2f38");
+  }
+}
+const SCENES={non:sceneNon,presque:scenePresque,oui:sceneOui,weekend:sceneWeekend,brunch:sceneBrunch,nuit:sceneNuit};
+function gag(t){
+  const k=t-gagStart; if(k>1.4||k<0) return;
+  if(k<.55){ const f=k/.55; R(W+4+(HEAD.x-W-4)*f,10+(HEAD.y-12)*f-14*Math.sin(Math.PI*f),5,3,"#c58a4a"); if(f<.2){ R(W-12,6,8,1,"#fff"); R(W-10,3,1,6,"#fff"); } }
+  else { for(let i=0;i<5;i++){ const a=t*6+i/5*Math.PI*2; R(HEAD.x+Math.cos(a)*9,HEAD.y-12+Math.sin(a)*3,2,2,K.yellow); } R(HEAD.x-1,HEAD.y-11,3,2,K.nose); }
+}
+function boucle(ms){
+  T=ms/1000;
+  (SCENES[courant]||sceneNon)(T);
+  parts=parts.filter(q=>q.y<H); parts.forEach(q=>{ q.x+=q.vx; q.y+=q.vy; q.vy+=.06; R(q.x,q.y,2,1,q.c); });
+  gag(T);
+  requestAnimationFrame(boucle);
+}
+function bouchon(){ gagStart=T; }
+$("buzz").addEventListener("click",()=>{ maj(true); bouchon(); });
+cv.addEventListener("click",bouchon);
+window.addEventListener("hashchange",()=>maj(true));
+maj(); setInterval(maj,5000); requestAnimationFrame(boucle);
+</script>
+</body>
+</html>
