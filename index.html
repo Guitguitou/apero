@@ -39,7 +39,32 @@ h1{font-weight:600;font-size:clamp(1.05rem,2.6vw,1.35rem);margin:0;color:var(--m
 .buzzer:active{transform:translateY(.3rem);box-shadow:0 .1rem 0 #8e160b}
 .buzzer:focus-visible{outline:3px solid var(--cornichon);outline-offset:4px}
 footer{font-size:.85rem;color:var(--muted);padding:.5rem 1.25rem 1.5rem;text-align:center;max-width:40rem}
-@media (prefers-reduced-motion:reduce){.reponse.pop{animation:none}}
+.reponse{cursor:pointer;user-select:none}
+.reponse.toupie{animation:toupie .9s cubic-bezier(.3,1.4,.5,1)}
+@keyframes toupie{0%{transform:rotate(-4deg)}40%{transform:rotate(356deg) scale(1.25)}100%{transform:rotate(356deg) scale(1)}}
+.reponse.gelee{animation:gelee .7s}
+@keyframes gelee{0%,100%{transform:rotate(-4deg) scale(1,1)}25%{transform:rotate(-4deg) scale(1.25,.75)}50%{transform:rotate(-4deg) scale(.8,1.2)}75%{transform:rotate(-4deg) scale(1.1,.9)}}
+.funfact{width:min(100%,34rem);background:var(--cornichon);color:var(--brioche);border-radius:1.2rem;padding:1rem 1.2rem 1.1rem;text-align:left;box-shadow:.4rem .4rem 0 var(--moutarde);position:relative}
+.funfact h2{font-family:"Bowlby One","Arial Black",sans-serif;font-size:1rem;margin:0 0 .4rem;letter-spacing:.02em;color:var(--brioche)}
+.funfact p{margin:0;font-size:1.05rem;line-height:1.4;font-weight:600;min-height:4.2em}
+.funfact p.flip{animation:flip .5s}
+@keyframes flip{0%{transform:rotateX(90deg);opacity:0}100%{transform:none;opacity:1}}
+.funfact button{font:inherit;font-weight:800;margin-top:.7rem;background:var(--moutarde);color:var(--sauce);border:none;border-radius:999px;padding:.5rem 1.1rem;cursor:pointer;box-shadow:0 .25rem 0 #b38500}
+.funfact button:active{transform:translateY(.2rem);box-shadow:none}
+.boutons{display:flex;gap:.8rem;flex-wrap:wrap;justify-content:center}
+.buzzer.disco{background:#3d6120;box-shadow:0 .4rem 0 #2e4a16}
+.pluie{position:fixed;top:-3rem;font-size:2rem;pointer-events:none;z-index:50;animation:tombe linear forwards}
+@keyframes tombe{to{transform:translateY(110vh) rotate(720deg)}}
+.bulle{position:fixed;bottom:-2rem;border-radius:50%;background:rgba(255,199,44,.35);pointer-events:none;z-index:0;animation:monte linear forwards}
+@keyframes monte{to{transform:translate(var(--dx),-115vh)}}
+main,footer{position:relative;z-index:1}
+.toast{position:fixed;left:50%;bottom:2rem;transform:translateX(-50%) scale(0);background:var(--ketchup);color:var(--brioche);font-weight:800;padding:.8rem 1.4rem;border-radius:999px;z-index:60;transition:transform .3s cubic-bezier(.3,1.6,.5,1);box-shadow:0 .3rem 0 #8e160b;white-space:nowrap}
+.toast.on{transform:translateX(-50%) scale(1)}
+body.fiesta{animation:fiesta .4s infinite}
+@keyframes fiesta{0%{background:#ff4fa3}25%{background:#ffc72c}50%{background:#4fc3ff}75%{background:#7ed957}100%{background:#ff4fa3}}
+body.fiesta main{animation:secoue .25s infinite}
+@keyframes secoue{0%,100%{transform:rotate(0)}25%{transform:rotate(1deg) translateX(3px)}75%{transform:rotate(-1deg) translateX(-3px)}}
+@media (prefers-reduced-motion:reduce){.reponse.pop,.reponse.toupie,.reponse.gelee,.funfact p.flip,body.fiesta,body.fiesta main{animation:none}.pluie,.bulle{display:none}}
 </style>
 </head>
 <body>
@@ -52,9 +77,18 @@ footer{font-size:.85rem;color:var(--muted);padding:.5rem 1.25rem 1.5rem;text-ali
     <figcaption><span class="horloge" id="horloge"></span><span class="rime" id="rime"></span></figcaption>
   </figure>
   <p class="compte" id="compte"></p>
-  <button class="buzzer" id="buzz" type="button">Une autre !</button>
+  <div class="boutons">
+    <button class="buzzer" id="buzz" type="button">Une autre !</button>
+    <button class="buzzer disco" id="fiesta" type="button">Mode fiesta 🪩</button>
+  </div>
+  <section class="funfact" aria-live="polite">
+    <h2>Le saviez-vous ? 🧐</h2>
+    <p id="fact"></p>
+    <button id="autreFact" type="button">Un autre fun fact</button>
+  </section>
 </main>
-<footer>Hommage au légendaire estcequecestbientotlapero.fr. L’abus d’alcool est dangereux pour la santé, l’abus de Tonton aussi.</footer>
+<div class="toast" id="toast" role="status"></div>
+<footer>Hommage au légendaire estcequecestbientotlapero.fr. L’abus d’alcool est dangereux pour la santé, l’abus de Tonton aussi. Psst : tape « apero » au clavier.</footer>
 <script>
 /* ---------- Textes ---------- */
 const BLAGUES = {
@@ -141,7 +175,7 @@ function cleRime(m){
 
 /* ---------- Logique horaire ---------- */
 const ETATS=Object.keys(MOT);
-function etatForce(){ const h=location.hash.slice(1); return ETATS.includes(h)?h:null; }
+function etatForce(){ const h=location.hash.slice(1).split("-")[0]; return ETATS.includes(h)?h:null; }
 function etat(d){
   const f=etatForce(); if(f) return f;
   const j=d.getDay(), h=d.getHours()+d.getMinutes()/60;
@@ -177,7 +211,7 @@ function maj(force){
     $("reponse").className="reponse"+(e==="non"||e==="nuit"?" non":"");
     void $("reponse").offsetWidth; $("reponse").classList.add("pop");
     $("blague").textContent=piocher(e);
-    $("scene").setAttribute("aria-label",SCENE_LABEL[e]);
+    choisirScene(e);
   }
   $("horloge").textContent=h+" h "+String(m).padStart(2,"0");
   if(h*60+m!==minuteAffichee){ minuteAffichee=h*60+m; $("rime").textContent=RIMES[cleRime(m)][h%2]; }
@@ -217,7 +251,7 @@ function perso(x,y,o={}){
   R(x+6,hy,13,11,o.face||sk);
   if(o.blush){ R(x+7,hy+6,2,1,"#f08a7a"); R(x+16,hy+6,2,1,"#f08a7a"); }
   let e=o.eyes||"open";
-  if(o.main && T-gagStart<1.4 && T-gagStart>0.55) e="x";
+  if(o.main && gagType!=="disco" && T-gagStart<1.4 && T-gagStart>0.55) e="x";
   const ex=e==="left"?-1:e==="right"?1:0;
   if(e==="closed"){ R(x+9,hy+4,3,1,K.dark); R(x+14,hy+4,3,1,K.dark); }
   else if(e==="x"){ const xx=[[0,0],[2,0],[1,1],[0,2],[2,2]]; px(xx,x+9,hy+2,K.dark); px(xx,x+14,hy+2,K.dark); }
@@ -376,22 +410,335 @@ function sceneNuit(t){
     if(porte) R(cx-9,cy-4,8,3,"#9a2f38");
   }
 }
+/* ---------- Bibliothèque NON ---------- */
+function mur(c1,c2){ R(0,0,W,H,c1); for(let x=0;x<W;x+=16) R(x,0,8,80,c2); sol(); }
+function note(x,y,c){ R(x,y,3,1,c); R(x+2,y,1,5,c); R(x,y+4,3,2,c); }
+function etoiles(cx,cy,t){ for(let i=0;i<4;i++){ const a=t*7+i*Math.PI/2; R(cx+Math.cos(a)*8,cy+Math.sin(a)*3,2,2,K.yellow); } }
+function nBureau(t){
+  mur("#dfe8ee","#d3dde4");
+  R(70,58,64,3,K.dark); R(74,61,2,19,K.dark); R(128,61,2,19,K.dark);
+  R(84,36,26,20,K.dark); R(86,38,22,15,"#5cb6ff"); R(95,56,4,2,K.dark);
+  for(let i=0;i<4;i++) R(88,40+i*3,6+((i*7+Math.floor(t*3))%12),1,"#fff");
+  const p=t%7, n=Math.min(14,2+Math.floor(p*2));
+  for(let i=0;i<n;i++) R(114+(i%2),56-i*2,14,2,i%2?"#fff":"#e3d3a3");
+  const fp=p>5.5;
+  perso(38,80,{main:true,arm:fp?"up":"hold",armL:fp?"up":"down",eyes:fp?"closed":"right",mouth:fp?"o":"flat"});
+  if(!fp&&Math.floor(t*8)%2) R(72,54,3,1,"#fff");
+}
+function nReunion(t){
+  R(0,0,W,H,"#e9e1f0"); sol("#9b8fb0");
+  R(86,10,62,40,K.dark); R(88,12,58,36,"#fff");
+  [26,20,15,9,4].forEach((h,i)=>R(92+i*11,44-h,7,h,i===4?K.red:"#5cb6ff"));
+  const p=t%5, reveil=p>3.6&&p<4.6;
+  const hy=perso(18,80,{main:true,eyes:reveil?"big":"closed",mouth:reveil?"o":"flat",squash:reveil?0:3,hatDy:reveil?-3:0});
+  if(!reveil) for(let i=0;i<3;i++){ const s=(t*.7+i/3)%1; Z(40+s*10,hy-2-s*16,3,"rgba(42,22,8,"+(1-s)+")"); }
+  flip(132.5,()=>perso(120,80,{slim:true,stripes:"#888",shirt:"#444",cap:true,hat:"#222",must:false,shorts:"#222",arm:reveil?"up":"hold",mouth:reveil?"o":"flat",eyes:"left"}));
+  if(reveil){ R(118,30,3,9,K.red); R(118,41,3,3,K.red); }
+}
+function nPluie(t){
+  R(0,0,W,H,"#8a94a3"); sol("#5d6672");
+  const x=30+Math.sin(t*.8)*40;
+  const hy=perso(x,80,{main:true,eyes:"closed",mouth:"flat",shirt:"#cfd6df"});
+  disc(x+12,hy-14,6,"#59606b"); disc(x+20,hy-16,7,"#59606b"); disc(x+5,hy-13,5,"#59606b");
+  for(let i=0;i<9;i++){ const s=(t*2.2+i*.37)%1; R(x+2+i*2.5,hy-8+s*28,1,3,"#5cb6ff"); }
+  R(x-2,79,30,2,"#6f9fcf");
+  R(120,40,26,30,"#cfe1f2"); R(122,42,22,26,"#fff3a0"); disc(133,52,4,K.yellow);
+}
+function nEscargot(t){
+  mur("#f6e3b4","#f2d9a2");
+  const p=(t%14)/14;
+  const hy=perso(16,80,{main:true,eyes:p<.5?"right":"right",mouth:"flat",legR:Math.floor(t*6)%2?2:0});
+  R(40,hy+4,22,1,K.dark); R(52,hy-6,6,9,"#fff"); R(54,hy-4,2,5,K.dark);
+  const sx=50+p*120, sy=74;
+  if(sx<W){ R(sx,sy+4,14,2,"#c9b68a"); disc(sx+6,sy,4,"#a0602a"); disc(sx+6,sy,2,"#d08a4a"); R(sx+12,sy+1,2,5,"#c9b68a"); R(sx+13,sy-2,1,3,K.dark); item("pastis",sx+3,sy-13); }
+}
+function nDesert(t){
+  R(0,0,W,55,"#ffe29a"); R(0,55,W,41,"#e8b860"); disc(140,14,9,"#fff6c0");
+  for(let i=0;i<3;i++) R(10+i*55,58+i%2*3,30,2,"#d7a24c");
+  const p=t%8, x=10+p*7;
+  perso(x,82,{main:true,squash:4,eyes:"right",mouth:"o",face:"#f59a6a",legL:Math.floor(t*4)%2?2:0});
+  const vis=p<6.5, ox=128+Math.sin(t*6);
+  if(vis){ X.globalAlpha=.5+.3*Math.sin(t*8); R(ox-6,68,22,2,"#7ec8ff"); item("pastis",ox,60); X.globalAlpha=1; }
+  else { R(130,64,2,16,"#4f7a28"); R(126,68,4,2,"#4f7a28"); R(132,66,4,2,"#4f7a28"); }
+}
+function nPeche(t){
+  R(0,0,W,H,"#9ad4ff"); R(0,58,W,38,"#2f7fc0"); for(let i=0;i<8;i++) R((i*23+t*10)%W,62+i%3*9,8,1,"#7ec8ff");
+  R(0,52,58,6,"#8c5a32"); R(10,58,3,38,"#6a4020"); R(44,58,3,38,"#6a4020");
+  const p=t%6, tire=p>4;
+  const hy=perso(14,52,{main:true,arm:tire?"up":"hold",eyes:tire?"big":"closed",mouth:tire?"grin":"smile"});
+  const tx=tire?50:62, ty=tire?hy-22:hy-6;
+  for(let k=0;k<12;k++) R(38+(tx-38)*k/12,hy+2+(ty-hy-2)*k/12,1,1,"#6a4020");
+  const lx=tx+12, ly=tire?hy-4+(p-4)*0:66;
+  for(let y=ty;y<ly;y+=2) R(lx,y,1,1,"#333");
+  if(tire){ R(lx-4,ly,8,7,"#5a3a1a"); R(lx-4,ly+6,11,3,"#5a3a1a"); R(lx-2,ly+1,1,1,"#fff"); if(p>5) R(lx+8,ly-4,2,2,"#5cb6ff"); }
+  else R(lx-1,64,3,2,K.red);
+}
+function nHamster(t){
+  mur("#f3e3d0","#ead4bb");
+  const a=t*3; disc(80,46,32,"#999"); disc(80,46,30,"#f3e3d0");
+  for(let i=0;i<12;i++){ const b=a+i*Math.PI/6; R(80+Math.cos(b)*30,46+Math.sin(b)*30,2,2,K.dark); }
+  R(79,46,3,34,K.dark);
+  perso(66,76,{main:true,legL:Math.floor(t*10)%2?3:0,legR:Math.floor(t*10)%2?0:3,arm:"hold",eyes:"right",mouth:"grin",blush:true});
+  R(96,16,1,30,"#555"); R(90,15,12,1,"#6a4020"); item("pastis",94,46);
+  for(let i=0;i<3;i++) R(52-i*6,50+i*7+Math.sin(t*20+i)*2,4,1,"#aaa");
+}
+function nChaise(t){
+  mur("#e4efe0","#d6e6d0");
+  const s=Math.floor(t*5)%2, x=58;
+  R(x+2,66,22,3,"#333"); R(x+12,69,2,8,"#333"); R(x+4,77,18,2,"#333"); R(x+4,79,2,1,"#111"); R(x+20,79,2,1,"#111");
+  const dessine=()=>perso(x,66,{main:true,eyes:"x",mouth:"o",legL:2,legR:2});
+  if(s) flip(x+12.5,dessine); else dessine();
+  R(s?x+22:x-2,40,4,26,"#333");
+  etoiles(x+12,22,t);
+}
+function nSablier(t){
+  mur("#efe6d8","#e5d9c5");
+  const p=(t%10)/10, sx=104;
+  R(sx-2,14,28,3,"#8c5a32"); R(sx-2,73,28,3,"#8c5a32");
+  for(let i=0;i<28;i++){ const w=4+Math.round(Math.abs(i-14)*1.3); R(sx+12-w/2,17+i*2,w,2,"#e9f4ff"); }
+  const haut=Math.round(10*(1-p)), bas=Math.round(10*p)+1;
+  for(let i=0;i<haut;i++) R(sx+12-(18-i*1.6)/2,29-haut+i+8,18-i*1.6,1,"#f0c060");
+  R(sx+11,45,2,26-bas,"#f0c060");
+  for(let i=0;i<bas;i++) R(sx+12-(2+i*1.8)/2,71-bas+i,2+i*1.8,1,"#f0c060");
+  const tape=Math.floor(t*4)%2;
+  perso(40,80,{main:true,arm:tape?"up":"hold",eyes:"right",mouth:"flat"});
+  if(tape) R(98,30,4,1,K.dark);
+}
+/* ---------- Bibliothèque OUI ---------- */
+function oLimbo(t){
+  R(0,0,W,H,"#ff9d4a"); R(0,40,W,40,"#ff7a3a"); sol("#e8c07a");
+  const p=t%5, by=Math.max(54,70-Math.floor(t/5)%4*5);
+  R(44,by,72,2,"#c8a020"); R(42,by-6,2,30,K.dark); R(116,by-6,2,30,K.dark);
+  const x=10+p*26;
+  perso(x,80,{main:true,squash:5,arm:"up",armL:"up",mouth:"grin",eyes:"closed",shirt:"#ffd23f"});
+  if(p>4.2&&Math.floor(t*6)%2) confettis(140,50,3);
+}
+function oPetanque(t){
+  R(0,0,W,H,"#9ad4ff"); sol("#d8b47a"); for(let i=0;i<20;i++) R((i*37)%W,84+(i*13)%10,2,1,"#b08a50");
+  const p=t%4;
+  disc(118,78,2,"#e04a2a"); R(98,76,5,4,"#888"); R(130,76,5,4,"#888");
+  const hy=perso(16,80,{main:true,arm:p<1.4?"up":"hold",eyes:p>2.2?"closed":"right",mouth:p>2.2?"grin":"o"});
+  if(p<1.6){ const f=Math.min(1,p/1.4); R(40+f*72,hy-6+ (72-hy)*f-40*Math.sin(Math.PI*f),5,5,"#666"); }
+  else { R(112,74,5,5,"#666"); R(98+((p-1.6)*30),76,5,4,"#888"); if(p<1.9){ R(108,70,1,3,"#fff"); R(118,70,1,3,"#fff"); } }
+  if(p>2.2&&p<2.3) confettis(115,60,20);
+}
+function oGuitare(t){
+  R(0,0,W,H,"#1d1640"); for(let i=0;i<9;i++) if((i+Math.floor(t*2))%3) R(i*17+5,(i*29)%40+3,1,1,"#fff");
+  sol("#2f3a20");
+  R(100,74,24,4,"#6a4020");
+  for(let i=0;i<7;i++){ const h=6+Math.random()*12; R(102+i*3,74-h,3,h,i%2?"#ff7a1a":K.yellow); }
+  X.fillStyle="rgba(255,160,40,.12)"; X.fillRect(70,30,90,50);
+  const hy=perso(40,80,{main:true,eyes:"closed",mouth:Math.floor(t*3)%2?"o":"grin",arm:"hold"});
+  R(48,hy+18,16,7,"#b0602a"); R(62,hy+20,16,2,"#6a4020"); disc(54,hy+21,2,"#3a1a08");
+  for(let i=0;i<3;i++){ const s=(t*.5+i/3)%1; note(70+i*6+Math.sin(t*3+i)*4,hy-s*24,"rgba(255,230,140,"+(1-s)+")"); }
+}
+function oPiscine(t){
+  R(0,0,W,H,"#9ad4ff"); disc(140,12,8,K.yellow); R(0,60,W,36,"#bfe9ff"); R(36,64,124,32,"#3fa9e8"); R(36,64,124,2,"#fff");
+  R(0,56,30,4,"#aaa"); R(26,56,4,4,"#888");
+  const p=t%5;
+  if(p<1.2){ const f=p/1.2; perso(4+f*60,62-30*Math.sin(Math.PI*f)+f*14,{main:true,arm:"up",armL:"up",eyes:"big",mouth:"grin",shirt:false?0:"#fff"}); }
+  else {
+    const b=Math.sin(t*3)*1.5;
+    if(p<1.8) for(let i=0;i<10;i++){ const a=i/10*Math.PI; R(76+Math.cos(a)*(p-1.2)*30,70-Math.sin(a)*(p-1.2)*40,2,2,"#fff"); }
+    X.save(); X.beginPath(); X.rect(0,0,W,72+b); X.clip();
+    perso(66,92+b,{main:true,eyes:"closed",mouth:"grin",blush:true});
+    X.restore();
+    R(62,70+b,34,5,K.yellow); R(92,64+b,5,7,K.yellow); R(96,65+b,2,1,"#f08a20");
+  }
+}
+function oChampagne(t){
+  R(0,0,W,H,"#2c2a6b"); sol("#3b3683");
+  const p=t%4;
+  const hy=perso(46,80,{main:true,arm:"up",eyes:p>1?"big":"closed",mouth:p>1?"grin":"flat",blush:p>1});
+  R(68,hy-26,6,16,"#2f6a30"); R(69,hy-30,4,5,"#2f6a30"); R(68,hy-20,6,4,K.yellow);
+  if(p<1){ R(69,hy-33,4,3,"#d8b080"); if(Math.floor(t*20)%2) R(68,hy-30,1,1,"#fff"); }
+  else { const f=(p-1)*70; if(hy-33-f>-4) R(69+f*.4,hy-33-f,4,3,"#d8b080"); for(let i=0;i<6;i++){ const s=((t*2+i/6)%1); R(70+Math.sin(i*2+t*9)*s*10,hy-31-s*14,2,2,"#fff8dc"); } }
+  if(p>1&&p<1.05) confettis(72,20,40);
+}
+function oKaraoke(t){
+  R(0,0,W,H,"#15102b"); sol("#3a1a4a"); R(20,74,120,6,"#552266");
+  const C=["rgba(255,79,163,.3)","rgba(79,195,255,.3)","rgba(255,210,63,.3)"];
+  for(let i=0;i<3;i++){ const x=40+i*40+Math.sin(t*2+i)*20; X.fillStyle=C[i]; X.beginPath(); X.moveTo(20+i*60,0); X.lineTo(x-14,74); X.lineTo(x+14,74); X.fill(); }
+  const ch=Math.floor(t*4)%2;
+  const hy=perso(66,74,{main:true,arm:"hold",armL:ch?"up":"down",eyes:"closed",mouth:ch?"o":"grin",shirt:"#ff4fa3",hatDy:ch?-2:0});
+  R(88,hy+8,2,6,"#888"); R(87,hy+5,4,4,"#333");
+  for(let i=0;i<4;i++){ const s=(t*.6+i/4)%1; note(96+i*8+Math.sin(t*2+i)*3,hy+4-s*30,i%2?"#ffd23f":"#4fc3ff"); }
+}
+function oDJ(t){
+  R(0,0,W,H,"#0f0f1f");
+  for(let i=0;i<16;i++){ const h=4+Math.abs(Math.sin(t*6+i*.7))*22; R(i*10+1,80-h,8,h,["#ff4fa3","#4fc3ff","#7ed957","#ffd23f"][i%4]); }
+  sol("#222");
+  const b=Math.abs(Math.sin(t*Math.PI*2))*2;
+  perso(68,64-b,{main:true,arm:Math.floor(t*2)%2?"up":"hold",armL:"up",eyes:"closed",mouth:"grin",cap:true,hat:"#111"});
+  R(40,64,80,16,"#333"); R(40,64,80,2,"#666");
+  for(const cx of [56,104]){ disc(cx,70,5,"#111"); const a=t*8; R(cx+Math.cos(a)*3,70+Math.sin(a)*2,2,2,"#ccc"); }
+}
+function oChenille(t){
+  R(0,0,W,H,"#ffe0f0"); for(let i=0;i<17;i++) R(i*10+3,6+Math.round(Math.sin(i/16*Math.PI)*5),2,2,[K.red,K.yellow,"#7ed957","#5cb6ff"][(i+Math.floor(t*4))%4]);
+  sol("#e8a0c0");
+  const base=((t*20)%220)-60;
+  const pas=i=>Math.floor(t*6+i)%2?2:0;
+  perso(base+56,80-Math.abs(Math.sin(t*6))*2,{main:true,arm:"hold",legL:pas(0),legR:2-pas(0),mouth:"grin",eyes:"closed",blush:true});
+  perso(base+28,80-Math.abs(Math.cos(t*6))*2,{slim:true,stripes:K.blue,cap:true,hat:K.red,must:false,shorts:"#333",arm:"hold",legL:pas(1),legR:2-pas(1),mouth:"grin",skin:"#e8a77c"});
+  const cx=base+14, cy=80, w=Math.floor(t*10)%2;
+  R(cx,cy-5,11,5,"#111"); R(cx+7,cy-8,6,6,"#111"); R(cx+7,cy-10,1,2,"#111"); R(cx+11,cy-10,1,2,"#111"); R(cx+8,cy-6,1,1,K.yellow); R(cx+11,cy-6,1,1,K.yellow); R(cx-1,cy-9+w,1,5,"#111");
+}
+
+const LIB={
+  non:[
+    [sceneNon,"Tonton fixe l’horloge, tente d’approcher du frigo cadenassé, et l’alarme le renvoie à sa place"],
+    [nBureau,"Tonton au bureau pendant que la pile de dossiers grandit, jusqu’au facepalm"],
+    [nReunion,"Tonton s’endort en réunion devant un graphique qui baisse, le chef le réveille"],
+    [nPluie,"Un petit nuage pleut uniquement sur Tonton"],
+    [nEscargot,"Tonton attend pendant qu’un escargot apporte le pastis, très lentement"],
+    [nDesert,"Tonton rampe dans le désert vers un mirage de pastis qui disparaît"],
+    [nPeche,"Tonton pêche et remonte une vieille chaussure"],
+    [nHamster,"Tonton court dans une roue de hamster derrière un pastis accroché à un bâton"],
+    [nChaise,"Tonton tourne sur sa chaise de bureau jusqu’à avoir le tournis"],
+    [nSablier,"Tonton tapote un sablier géant qui s’écoule beaucoup trop lentement"]
+  ],
+  oui:[
+    [sceneOui,"Tonton et Jean-Mi trinquent puis dansent sous les guirlandes"],
+    [sceneWeekend,"Tonton au barbecue : une merguez lui atterrit sur le bob et les flammes lui grillent la moustache"],
+    [oLimbo,"Tonton passe sous la barre de limbo"],
+    [oPetanque,"Tonton tire à la pétanque et fait un carreau"],
+    [oGuitare,"Tonton joue de la guitare au coin du feu"],
+    [oPiscine,"Tonton plonge dans la piscine et flotte avec sa bouée canard"],
+    [oChampagne,"Tonton fait sauter le bouchon de champagne"],
+    [oKaraoke,"Tonton chante au karaoké sous les projecteurs"],
+    [oDJ,"Tonton mixe derrière ses platines"],
+    [oChenille,"Tonton, Jean-Mi et le chat font la chenille"]
+  ]
+};
+LIB.weekend=LIB.oui;
 const SCENES={non:sceneNon,presque:scenePresque,oui:sceneOui,weekend:sceneWeekend,brunch:sceneBrunch,nuit:sceneNuit};
+let sceneFn=sceneNon, sceneIdx=-1;
+function choisirScene(e){
+  const l=LIB[e];
+  if(!l){ sceneFn=SCENES[e]; sceneIdx=-1; $("scene").setAttribute("aria-label",SCENE_LABEL[e]); return; }
+  const n=parseInt(location.hash.split("-")[1]);
+  let i; if(n>=1&&n<=l.length) i=n-1; else do{ i=Math.floor(Math.random()*l.length) }while(i===sceneIdx);
+  sceneIdx=i; sceneFn=l[i][0]; parts=[];
+  $("scene").setAttribute("aria-label",l[i][1]);
+}
+let gagType="bouchon";
 function gag(t){
   const k=t-gagStart; if(k>1.4||k<0) return;
+  if(gagType==="pigeon"){
+    const bx=-12+k/1.4*(W+24), by=8+Math.sin(k*12)*2, ai=Math.floor(t*10)%2;
+    R(bx,by,8,4,"#8a8f9a"); R(bx+7,by-2,4,4,"#6d7280"); R(bx+10,by-1,2,1,K.yellow); R(bx+8,by-1,1,1,K.dark);
+    R(bx+1,by+(ai?-3:3),5,2,"#6d7280");
+    const dropX=HEAD.x-2, tDrop=(dropX+12)/(W+24)*1.4;
+    if(k>tDrop){ const f=Math.min(1,(k-tDrop)/.35); R(dropX,by+4+(HEAD.y-16-by)*f,2,2,"#fff"); if(f===1){ R(HEAD.x-3,HEAD.y-13,6,2,"#fff"); R(HEAD.x-1,HEAD.y-11,2,2,"#fff"); } }
+    return;
+  }
+  if(gagType==="disco"){
+    const sw=Math.sin(k*4)*3;
+    R(79,0,1,10,"#999"); disc(80+sw,14,5,"#ccd");
+    for(let i=0;i<6;i++) R(77+sw+(i%3)*2,11+Math.floor(i/3)*3,1,1,"#fff");
+    const C=["rgba(255,79,163,.35)","rgba(79,195,255,.35)","rgba(126,217,87,.35)","rgba(255,199,44,.35)"];
+    for(let i=0;i<4;i++){ const a=t*5+i*1.6; X.fillStyle=C[i]; X.fillRect(Math.round(80+Math.cos(a)*55)-8,Math.round(60+Math.sin(a)*18)-5,16,10); }
+    return;
+  }
+  if(gagType==="olive"){
+    const f=Math.min(1,k/1.1), ox=8+f*(HEAD.x-8), oy=HEAD.y-12-Math.abs(Math.sin(f*Math.PI*3))*(30*(1-f));
+    R(ox,oy,4,3,"#4f7a28"); R(ox+1,oy+1,1,1,K.red);
+    if(k>1.1) R(HEAD.x-2,HEAD.y-15,4,3,"#4f7a28");
+    return;
+  }
   if(k<.55){ const f=k/.55; R(W+4+(HEAD.x-W-4)*f,10+(HEAD.y-12)*f-14*Math.sin(Math.PI*f),5,3,"#c58a4a"); if(f<.2){ R(W-12,6,8,1,"#fff"); R(W-10,3,1,6,"#fff"); } }
   else { for(let i=0;i<5;i++){ const a=t*6+i/5*Math.PI*2; R(HEAD.x+Math.cos(a)*9,HEAD.y-12+Math.sin(a)*3,2,2,K.yellow); } R(HEAD.x-1,HEAD.y-11,3,2,K.nose); }
 }
 function boucle(ms){
   T=ms/1000;
-  (SCENES[courant]||sceneNon)(T);
+  sceneFn(T);
   parts=parts.filter(q=>q.y<H); parts.forEach(q=>{ q.x+=q.vx; q.y+=q.vy; q.vy+=.06; R(q.x,q.y,2,1,q.c); });
   gag(T);
   requestAnimationFrame(boucle);
 }
-function bouchon(){ gagStart=T; }
-$("buzz").addEventListener("click",()=>{ maj(true); bouchon(); });
+const GAGS=["bouchon","pigeon","disco","olive"];
+function bouchon(){ let g; do{ g=GAGS[Math.floor(Math.random()*GAGS.length)] }while(g===gagType); gagType=g; gagStart=T; }
+const calme=matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+/* ---------- Fun facts ---------- */
+const FACTS=[
+  "Le mot « apéritif » vient du latin aperire : « ouvrir ». Sous-entendu l’appétit. Pas la troisième bouteille.",
+  "Paul Ricard lance son pastis en 1932, à Marseille. Depuis, la ville sent l’anis à partir de 18 h.",
+  "Le pastis se trouble parce que l’anéthol de l’anis ne se dissout pas dans l’eau : ça s’appelle « l’effet ouzo ».",
+  "« Pastis » viendrait du provençal pastisson : un mélange, un truc confus. Comme Tonton après le troisième.",
+  "Les anisés comme le pastis ont prospéré après l’interdiction de l’absinthe en France, en 1915.",
+  "La cacahuète n’est pas une noix : c’est une légumineuse, cousine du petit pois. Tonton est donc au régime.",
+  "Le kir doit son nom au chanoine Félix Kir, maire de Dijon, qui servait du vin blanc cassis aux réceptions.",
+  "Le spritz vient de Vénétie : les soldats autrichiens allongeaient le vin avec de l’eau gazeuse. Spritzen = asperger.",
+  "Lever son verre pour « porter un toast » vient du pain grillé qu’on trempait jadis dans le vin.",
+  "Olives vertes et olives noires, c’est le même fruit : la noire a juste été cueillie plus tard. Comme toi à l’apéro.",
+  "Le cornichon, c’est un petit concombre cueilli jeune. Rien à voir avec ton beau-frère.",
+  "L’inventeur du tube de Pringles, Fredric Baur, a été en partie enterré dans un tube de Pringles. Respect.",
+  "Selon la légende, les chips sont nées en 1853 quand un cuisinier a voulu vexer un client qui trouvait ses frites trop épaisses.",
+  "Superstition française : trinquer sans se regarder dans les yeux porterait malheur pendant sept ans. On vous laisse deviner pourquoi.",
+  "Le monaco, c’est une bière, de la limonade et un trait de grenadine. Le panaché qui s’est mis sur son 31.",
+  "La « happy hour » serait née dans la marine américaine dans les années 1910, pour divertir les marins.",
+  "Le saucisson sec doit sécher plusieurs semaines. Toi, tu as tenu 4 minutes avant de l’attaquer.",
+  "Une bulle de champagne remonte à la surface en accélérant, car elle grossit en montant. Comme l’ambiance."
+];
+let factIdx=-1;
+function nouveauFact(){
+  let i; do{ i=Math.floor(Math.random()*FACTS.length) }while(i===factIdx); factIdx=i;
+  const p=$("fact"); p.textContent=FACTS[i]; p.classList.remove("flip"); void p.offsetWidth; p.classList.add("flip");
+}
+$("autreFact").addEventListener("click",nouveauFact);
+nouveauFact();
+
+/* ---------- Effets ---------- */
+const EMOJIS=["🍻","🥂","🍹","🧀","🫒","🥨","🌭","🍕","🥜","🍾","🎉","🧊"];
+function pluie(n){
+  if(calme) return;
+  for(let i=0;i<n;i++){
+    const s=document.createElement("span"); s.className="pluie";
+    s.textContent=EMOJIS[Math.floor(Math.random()*EMOJIS.length)];
+    s.style.left=Math.random()*100+"vw"; s.style.fontSize=(1.4+Math.random()*1.6)+"rem";
+    s.style.animationDuration=(1.8+Math.random()*1.8)+"s"; s.style.animationDelay=Math.random()*.6+"s";
+    s.addEventListener("animationend",()=>s.remove()); document.body.appendChild(s);
+  }
+}
+function bulle(){
+  if(calme||document.hidden) return;
+  const b=document.createElement("span"), t=6+Math.random()*14; b.className="bulle";
+  b.style.left=Math.random()*100+"vw"; b.style.width=b.style.height=t+"px";
+  b.style.setProperty("--dx",(Math.random()*60-30)+"px"); b.style.animationDuration=(7+Math.random()*6)+"s";
+  b.addEventListener("animationend",()=>b.remove()); document.body.appendChild(b);
+}
+setInterval(bulle,900);
+let toastT;
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("on"),2600); }
+
+let clics=0, clicsT;
+const PALIERS={5:"Combo x5 ! Tonton applaudit 👏",10:"Combo x10 ! Tonton sort les chips 🥔",20:"x20… Tu devrais pas bosser, toi ? 😅",42:"42 clics. La réponse à tout : l’apéro 🍻"};
+$("buzz").addEventListener("click",()=>{
+  maj(true); bouchon(); pluie(8);
+  clics++; clearTimeout(clicsT); clicsT=setTimeout(()=>clics=0,4000);
+  if(PALIERS[clics]) toast(PALIERS[clics]);
+});
 cv.addEventListener("click",bouchon);
+$("reponse").addEventListener("click",()=>{
+  const r=$("reponse"), a=Math.random()<.5?"toupie":"gelee";
+  r.classList.remove("pop","toupie","gelee"); void r.offsetWidth; r.classList.add(a);
+});
+
+let fiestaT;
+function fiesta(){
+  document.body.classList.add("fiesta"); pluie(40); gagType="disco"; gagStart=T;
+  toast("🪩 FIESTA ! Tonton enlève sa chemise 🪩");
+  clearTimeout(fiestaT); fiestaT=setTimeout(()=>document.body.classList.remove("fiesta"),calme?0:5000);
+}
+$("fiesta").addEventListener("click",fiesta);
+let tape="";
+document.addEventListener("keydown",e=>{
+  if(e.key.length!==1) return;
+  tape=(tape+e.key.toLowerCase()).slice(-8);
+  if(tape.endsWith("apero")||tape.endsWith("apéro")) fiesta();
+  if(tape.endsWith("tonton")) toast("Tonton t’a entendu. Il arrive avec sa guitare 🎸");
+});
 window.addEventListener("hashchange",()=>maj(true));
 maj(); setInterval(maj,5000); requestAnimationFrame(boucle);
 </script>
