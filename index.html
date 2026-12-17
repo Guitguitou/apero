@@ -178,6 +178,7 @@ const ETATS=Object.keys(MOT);
 function etatForce(){ const h=location.hash.slice(1).split("-")[0]; return ETATS.includes(h)?h:null; }
 function etat(d){
   const f=etatForce(); if(f) return f;
+  if(d.getFullYear()===2026&&d.getMonth()===11&&d.getDate()===17) return "oui";
   const j=d.getDay(), h=d.getHours()+d.getMinutes()/60;
   if(h<5) return "nuit";
   if(j===0||j===6) return h<11?"brunch":"weekend";
